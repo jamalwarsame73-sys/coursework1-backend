@@ -1,0 +1,100 @@
+/* Base Styles */
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  padding: 20px;
+  background: #df4209; /* Vibrant orange-red background */
+  color: #fff; /* White text for contrast */
+}
+
+/* Lesson and Cart Item Cards */
+.lesson, .cart-item {
+  background: #fff; /* White background for readability */
+  border: 1px solid #e0e0e0;
+  padding: 20px;
+  margin-bottom: 15px;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: all 0.3s ease;
+}
+
+.lesson:hover, .cart-item:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+/* Titles */
+.lesson h3, .cart-item h4 {
+  margin: 0 0 12px;
+  color: #df4209; /* Matches theme */
+}
+
+/* Icons */
+.lesson i, .cart-item i {
+  margin-right: 8px;
+  color: #007BFF; /* Accent color */
+}
+
+/* Sorting Controls */
+.sort-controls {
+  margin-bottom: 25px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+select, button {
+  margin-right: 10px;
+  padding: 8px 14px;
+  border-radius: 5px;
+  border: 1px solid #ccc;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+select:focus, button:focus {
+  outline: none;
+  border-color: #007BFF;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+}
+
+button {
+  background-color: #007BFF;
+  color: #fff;
+  border: none;
+}
+
+button:hover {
+  background-color: #0056b3;
+}
+
+/* Cart Section */
+.cart {
+  margin-top: 40px;
+  border-top: 3px solid #007BFF;
+  padding-top: 25px;
+  background: #f9f9f9;
+  border-radius: 8px;
+  padding: 25px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+
+/* Disabled State */
+.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Responsive Layout */
+@media (max-width: 600px) {
+  select, button {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+
+  .sort-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
