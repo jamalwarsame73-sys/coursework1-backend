@@ -1,4 +1,3 @@
-// ===== backend.js =====
 const express = require('express');
 const cors = require('cors');
 const { connectToDatabase } = require('./database');
@@ -9,117 +8,147 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 const app = express();
 const port = process.env.PORT || 3000;
 
-// Collections will be assigned after DB connects
 let lessonsCollection;
 let ordersCollection;
 
+// Middleware
 app.use(cors());
 app.use(express.json());
 
-// Request logger
+// Logger Middleware [cite: 421]
 app.use((req, res, next) => {
-  console.log(`REQ ${req.method} ${req.url}`);
-  next();
+    console.log(`LOG: ${req.method} ${req.url}`);
+    next();
 });
 
-// ===== ROUTES =====
-
-// Test route
-app.get('/', (req, res) => {
-  res.json({ message: 'Server is running' });
+// Static File Middleware (for images) [cite: 423]
+app.use('/images', express.static(path.join(__dirname, 'images')));
+app.use((req, res, next) => {
+    // If image not found, return error message
+    if (req.url.startsWith('/images')) {
+        res.status(404).json({ error: "Image file not found" });
+    } else {
+        next();
+    }
 });
 
-// ===== GET all lessons =====
+
+// ==========================================
+// 1. GET ROUTE: Fetch All Lessons [cite: 426]
+// ==========================================
 app.get('/lessons', async (req, res) => {
-  try {
-    const lessons = await lessonsCollection.find().toArray();
-    res.status(200).json({ success: true, lessons });
-  } catch (error) {
-    console.error("Error fetching lessons:", error);
-    res.status(500).json({ success: false, error: "Failed to fetch lessons" });
-  }
-});
-
-// ===== GET lesson by ID =====
-app.get('/lessons/:id', async (req, res) => {
-  try {
-    const lesson = await lessonsCollection.findOne({ _id: new ObjectId(req.params.id) });
-    if (!lesson) {
-      return res.status(404).json({ success: false, error: "Lesson not found" });
+    try {
+        // Must return a JSON Array directly
+        const lessons = await lessonsCollection.find().toArray();
+        res.status(200).json(lessons);
+    } catch (error) {
+        console.error("Error fetching lessons:", error);
+        res.status(500).json({ error: "Failed to fetch lessons" });
     }
-    res.status(200).json({ success: true, lesson });
-  } catch (error) {
-    console.error("Error fetching lesson:", error);
-    res.status(500).json({ success: false, error: "Failed to fetch lesson" });
-  }
 });
 
-// ===== POST create a new lesson =====
-app.post('/lessons', async (req, res) => {
-  try {
-    if (!req.body.name) {
-      return res.status(400).json({ success: false, error: "Lesson name is required" });
-    }
-    const result = await lessonsCollection.insertOne(req.body);
-    res.status(201).json({ success: true, insertedId: result.insertedId });
-  } catch (error) {
-    console.error("Error creating lesson:", error);
-    res.status(500).json({ success: false, error: "Failed to create lesson" });
-  }
-});
 
-// ===== POST create an order =====
+// ==========================================
+// 2. POST ROUTE: Save New Order [cite: 431]
+// ==========================================
 app.post('/orders', async (req, res) => {
-  try {
-    if (!req.body.lessonId || !req.body.user) {
-      return res.status(400).json({ success: false, error: "lessonId and user are required" });
+    try {
+        const newOrder = req.body;
+        
+        // Basic Validation
+        if (!newOrder.name || !newOrder.phone || !newOrder.lessonIDs) {
+            return res.status(400).json({ error: "Missing required fields (name, phone, lessonIDs)" });
+        }
+
+        const result = await ordersCollection.insertOne(newOrder);
+        
+        res.status(201).json({ 
+            message: "Order successfully saved", 
+            orderId: result.insertedId 
+        });
+    } catch (error) {
+        console.error("Error creating order:", error);
+        res.status(500).json({ error: "Failed to create order" });
     }
-    const result = await ordersCollection.insertOne(req.body);
-    res.status(201).json({ success: true, insertedId: result.insertedId });
-  } catch (error) {
-    console.error("Error creating order:", error);
-    res.status(500).json({ success: false, error: "Failed to create order" });
-  }
 });
 
-// ===== PUT update lesson by ID =====
+
+// ==========================================
+// 3. PUT ROUTE: Update Lesson Spaces [cite: 432]
+// ==========================================
 app.put('/lessons/:id', async (req, res) => {
-  try {
-    const result = await lessonsCollection.updateOne(
-      { _id: new ObjectId(req.params.id) },
-      { $set: req.body }
-    );
+    try {
+        const lessonId = req.params.id;
+        const updatedData = req.body; // Expecting { spaces: newSpaceValue }
 
-    if (result.matchedCount === 0) {
-      return res.status(404).json({ success: false, error: "Lesson not found" });
+        if (!ObjectId.isValid(lessonId)) {
+            return res.status(400).json({ error: "Invalid ID format" });
+        }
+
+        // Updates specific fields provided in body (usually 'spaces')
+        const result = await lessonsCollection.updateOne(
+            { _id: new ObjectId(lessonId) },
+            { $set: updatedData }
+        );
+
+        if (result.matchedCount === 0) {
+            return res.status(404).json({ error: "Lesson not found" });
+        }
+
+        res.status(200).json({ message: "Lesson updated successfully" });
+    } catch (error) {
+        console.error("Error updating lesson:", error);
+        res.status(500).json({ error: "Failed to update lesson" });
     }
-
-    res.status(200).json({ success: true, modifiedCount: result.modifiedCount });
-  } catch (error) {
-    console.error("Error updating lesson:", error);
-    res.status(500).json({ success: false, error: "Failed to update lesson" });
-  }
 });
 
-// ===== START SERVER AFTER DB CONNECTS =====
+
+// ==========================================
+// 4. SEARCH ROUTE (Challenge) 
+// ==========================================
+app.get('/search', async (req, res) => {
+    try {
+        const query = req.query.q; // Access via /search?q=math
+
+        if (!query) {
+            return res.status(400).json({ error: "Query parameter 'q' is required" });
+        }
+
+        // Perform text search (requires text index) or regex search
+        const results = await lessonsCollection.find({
+            $or: [
+                { subject: { $regex: query, $options: 'i' } },
+                { location: { $regex: query, $options: 'i' } }
+            ]
+        }).toArray();
+
+        res.status(200).json(results);
+    } catch (error) {
+        console.error("Error searching lessons:", error);
+        res.status(500).json({ error: "Search failed" });
+    }
+});
+
+
+// ==========================================
+// START SERVER
+// ==========================================
 async function start() {
-  try {
-    const db = await connectToDatabase();
+    try {
+        const db = await connectToDatabase();
+        
+        // Handbook requires singular collection names [cite: 411, 412]
+        lessonsCollection = db.collection('lesson');
+        ordersCollection = db.collection('order');
 
-    // Assign collections
-    lessonsCollection = db.collection('lessons');
-    ordersCollection = db.collection('orders');
+        console.log("✅ Collections ready: 'lesson' and 'order'");
 
-    console.log("Collections ready");
-
-    app.listen(port, () => {
-      console.log(`🚀 Server running on port ${port}`);
-    });
-
-  } catch (err) {
-    console.error("❌ Failed to start server:", err);
-    process.exit(1);
-  }
+        app.listen(port, () => {
+            console.log(`🚀 Server running on port ${port}`);
+        });
+    } catch (err) {
+        console.error("❌ Failed to start server:", err);
+    }
 }
 
 start();

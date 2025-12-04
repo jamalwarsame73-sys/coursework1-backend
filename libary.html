@@ -4,26 +4,22 @@
   <meta charset="UTF-8">
   <title>Lesson List + Cart + Checkout</title>
 
-  <!-- Vue.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/vue@2.7.14/dist/vue.js"></script>
-
-  <!-- Font Awesome for icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
   <style>
     /* ====== GENERAL STYLES ====== */
     body {
-      font-family: 'Segoe UI', Arial, sans-serif; 
+      font-family: 'Segoe UI', Arial, sans-serif;
       padding: 20px;
       background: #f4f6f8;
       color: #222;
       max-width: 900px;
       margin: auto;
     }
-
     h1, h2 { color: #d93434; }
 
-    /* Lesson and cart item box styling */
+    /* Lesson and Cart Item Cards */
     .lesson, .cart-item {
       background: #fff;
       border: 1px solid #ddd;
@@ -33,19 +29,16 @@
       box-shadow: 0 2px 5px rgba(0,0,0,0.05);
       transition: all 0.3s ease;
     }
-
-    /* Hover effects */
     .lesson:hover, .cart-item:hover {
       box-shadow: 0 4px 10px rgba(0,0,0,0.1);
       transform: translateY(-2px);
     }
-
     .lesson h3, .cart-item h4 {
       margin: 0 0 10px;
       color: #d93434;
     }
 
-    /* ====== CONTROLS (Search, Sort, Buttons) ====== */
+    /* Controls */
     .controls {
       margin-bottom: 25px;
       display: flex;
@@ -53,7 +46,6 @@
       align-items: center;
       gap: 10px;
     }
-
     input[type="text"], select, button {
       padding: 8px 12px;
       border-radius: 6px;
@@ -61,23 +53,21 @@
       font-size: 14px;
     }
 
-    /* Buttons styling */
+    /* Buttons */
     button {
       background-color: #007BFF;
       color: #fff;
       border: none;
       cursor: pointer;
     }
-
     button:hover { background-color: #0056b3; }
-
     button:disabled {
       background-color: #999;
       cursor: not-allowed;
       opacity: 0.7;
     }
 
-    /* ====== CART SECTION ====== */
+    /* Cart */
     .cart {
       margin-top: 40px;
       border-top: 3px solid #007BFF;
@@ -88,55 +78,39 @@
       padding: 20px;
     }
 
-    /* Checkout form styling */
+    /* Checkout */
     .checkout {
       margin-top: 30px;
       padding-top: 20px;
       border-top: 2px solid #eee;
     }
-
     .checkout input {
       margin-bottom: 10px;
       width: 100%;
     }
 
-    /* ====== RESPONSIVE DESIGN ====== */
+    /* Responsive */
     @media (max-width: 600px) {
-      .controls {
-        flex-direction: column;
-        align-items: stretch;
-      }
-      input[type="text"], select, button {
-        width: 100%;
-      }
+      .controls { flex-direction: column; align-items: stretch; }
+      input[type="text"], select, button { width: 100%; }
     }
   </style>
 </head>
 <body>
   <div id="app">
-    <!-- 🛒 Top Controls -->
     <div class="controls">
-      <!-- Button toggles between Lesson list and Cart view -->
       <button @click="toggleCart">
         <i class="fas fa-shopping-cart"></i> 
         {{ showCart ? 'Back to Lessons' : 'View Cart (' + totalCartItems + ')' }}
       </button>
     </div>
 
-    <!-- 📘 LESSON LIST -->
     <div v-if="!showCart">
       <h1><i class="fas fa-book-open"></i> Available Lessons</h1>
 
-      <!-- Search and Sorting Controls -->
       <div class="controls">
-        <!-- Search bar -->
-        <input 
-          type="text" 
-          v-model="searchQuery" 
-          placeholder="Search by subject or location..."
-        >
-
-        <!-- Sorting dropdown -->
+        <input type="text" v-model="searchQuery" placeholder="Search by subject or location...">
+        
         <label><strong>Sort by:</strong></label>
         <select v-model="sortAttribute">
           <option disabled value="">Select attribute</option>
@@ -146,77 +120,57 @@
           <option value="spaces">Spaces</option>
         </select>
 
-        <!-- Toggle sort order (ascending/descending) -->
         <button v-if="sortAttribute" @click="toggleSortOrder">
           Sort: {{ sortOrder === 'asc' ? 'Ascending' : 'Descending' }}
           <i :class="sortOrder === 'asc' ? 'fas fa-arrow-up' : 'fas fa-arrow-down'"></i>
         </button>
       </div>
 
-      <!-- List of lessons -->
-      <div 
-        class="lesson" 
-        v-for="lesson in filteredAndSortedLessons" 
-        :key="lesson.subject"
-      >
+      <div v-if="lessons.length === 0">
+        <p>Loading lessons from database...</p>
+      </div>
+
+      <div class="lesson" v-for="lesson in filteredAndSortedLessons" :key="lesson._id">
         <h3><i :class="lesson.icon"></i> {{ lesson.subject }}</h3>
         <p><strong>Location:</strong> {{ lesson.location }}</p>
         <p><strong>Price:</strong> ${{ lesson.price }}</p>
         <p><strong>Spaces Available:</strong> {{ lesson.spaces }}</p>
 
-        <!-- Add to cart button (disabled when no spaces) -->
-        <button 
-          :disabled="lesson.spaces === 0" 
-          @click="addToCart(lesson)"
-        >
+        <button :disabled="lesson.spaces === 0" @click="addToCart(lesson)">
           <i class="fas fa-cart-plus"></i> 
           {{ lesson.spaces === 0 ? 'Full' : 'Add to Cart' }}
         </button>
       </div>
     </div>
 
-    <!-- 🛍️ CART VIEW -->
     <div v-else class="cart">
       <h2><i class="fas fa-shopping-cart"></i> Shopping Cart</h2>
 
-      <!-- Show message if cart is empty -->
       <div v-if="cart.length === 0">
         <p>Your cart is empty.</p>
       </div>
 
-      <!-- Cart item list -->
-      <div 
-        class="cart-item" 
-        v-for="(item, index) in cart" 
-        :key="index"
-      >
+      <div class="cart-item" v-for="(item, index) in cart" :key="item._id">
         <h4><i :class="item.icon"></i> {{ item.subject }}</h4>
         <p><strong>Location:</strong> {{ item.location }}</p>
         <p><strong>Price:</strong> ${{ item.price }}</p>
         <p><strong>Quantity:</strong> {{ item.quantity }}</p>
 
-        <!-- Remove one item button -->
         <button @click="removeFromCart(item)">Remove One</button>
       </div>
 
-      <!-- Checkout section only shows if cart not empty -->
       <div v-if="cart.length > 0">
         <h3><strong>Total:</strong> ${{ cartTotal }}</h3>
 
-        <!-- 💳 Checkout Form -->
         <div class="checkout">
           <h3><i class="fas fa-credit-card"></i> Checkout</h3>
-
-          <!-- User input fields -->
           <input type="text" v-model.trim="name" placeholder="Enter your name">
           <input type="text" v-model.trim="phone" placeholder="Enter your phone number">
 
-          <!-- Checkout button is only enabled if validation passes -->
           <button :disabled="!validCheckout" @click="checkout">
             Checkout
           </button>
 
-          <!-- Success message after checkout -->
           <p v-if="orderMessage" style="color:green; font-weight:bold; margin-top:10px;">
             {{ orderMessage }}
           </p>
@@ -229,47 +183,32 @@
     new Vue({
       el: '#app',
       data: {
-        /* ====== DATA PROPERTIES ====== */
-        showCart: false,      // Toggle between lessons and cart
-        searchQuery: '',      // Search input model
-        sortAttribute: '',    // Current sorting attribute
-        sortOrder: 'asc',     // Sorting order
-        cart: [],             // Items in cart
-        name: '',             // User name input
-        phone: '',            // User phone input
-        orderMessage: '',     // Confirmation message after checkout
-
-        /* List of lessons available */
-        lessons: [
-          { subject: 'Mathematics', location: 'London', price: 50, spaces: 5, icon: 'fas fa-calculator' },
-          { subject: 'English', location: 'Manchester', price: 40, spaces: 5, icon: 'fas fa-book' },
-          { subject: 'Biology', location: 'Bristol', price: 45, spaces: 5, icon: 'fas fa-dna' },
-          { subject: 'Chemistry', location: 'Oxford', price: 55, spaces: 5, icon: 'fas fa-flask' },
-          { subject: 'Physics', location: 'Cambridge', price: 60, spaces: 5, icon: 'fas fa-atom' },
-          { subject: 'History', location: 'Liverpool', price: 35, spaces: 5, icon: 'fas fa-landmark' },
-          { subject: 'Art', location: 'Brighton', price: 30, spaces: 5, icon: 'fas fa-paint-brush' },
-          { subject: 'Computer Science', location: 'Leeds', price: 70, spaces: 5, icon: 'fas fa-laptop-code' },
-          { subject: 'Geography', location: 'Sheffield', price: 38, spaces: 5, icon: 'fas fa-globe' },
-          { subject: 'Music', location: 'Birmingham', price: 42, spaces: 5, icon: 'fas fa-music' },
-        ]
+        showCart: false,
+        searchQuery: '',
+        sortAttribute: '',
+        sortOrder: 'asc',
+        cart: [],
+        name: '',
+        phone: '',
+        orderMessage: '',
+        lessons: [] // Empty initially, filled by fetch
       },
 
-      /* ====== COMPUTED PROPERTIES ====== */
+      /* 1. LOAD DATA ON STARTUP */
+      created() {
+        this.fetchLessons();
+      },
+
       computed: {
-        // Filter and sort lessons dynamically
         filteredAndSortedLessons() {
           const q = this.searchQuery.toLowerCase().trim();
-
-          // Filter by subject or location
           let filtered = this.lessons.filter(lesson =>
             lesson.subject.toLowerCase().includes(q) ||
             lesson.location.toLowerCase().includes(q)
           );
 
-          // If no sorting selected, return filtered list
           if (!this.sortAttribute) return filtered;
 
-          // Sort by selected attribute
           return filtered.sort((a, b) => {
             const valA = a[this.sortAttribute];
             const valB = b[this.sortAttribute];
@@ -281,18 +220,12 @@
               : valB.localeCompare(valA);
           });
         },
-
-        // Calculate total price of all cart items
         cartTotal() {
           return this.cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
         },
-
-        // Calculate total quantity of items in cart
         totalCartItems() {
           return this.cart.reduce((sum, item) => sum + item.quantity, 0);
         },
-
-        // Validate checkout inputs (name & phone)
         validCheckout() {
           const nameValid = /^[A-Za-z\s]+$/.test(this.name);
           const phoneValid = /^[0-9]{6,15}$/.test(this.phone);
@@ -300,43 +233,98 @@
         }
       },
 
-      /* ====== METHODS ====== */
       methods: {
-        // Switch between cart and lesson list view
+        /* GET: Fetch lessons from Backend */
+        fetchLessons() {
+          fetch('http://localhost:3000/lessons')
+            .then(res => res.json())
+            .then(data => {
+              this.lessons = data; // Update local data
+            })
+            .catch(err => console.error("Error fetching lessons:", err));
+        },
+
         toggleCart() {
           this.showCart = !this.showCart;
           this.orderMessage = '';
         },
 
-        // Change sort order between ascending/descending
         toggleSortOrder() {
           this.sortOrder = this.sortOrder === 'asc' ? 'desc' : 'asc';
         },
 
-        // Add lesson to cart (reduce available spaces)
         addToCart(lesson) {
           if (lesson.spaces === 0) return;
-          const existing = this.cart.find(i => i.subject === lesson.subject);
-          if (existing) existing.quantity++;
-          else this.cart.push({ ...lesson, quantity: 1 });
-          lesson.spaces--;
+          
+          // Use _id to find item (Better than Subject)
+          const existing = this.cart.find(i => i._id === lesson._id);
+          
+          if (existing) {
+            existing.quantity++;
+          } else {
+            // Push a copy with quantity 1
+            this.cart.push({ ...lesson, quantity: 1 });
+          }
+          lesson.spaces--; // Decrement local space immediately
         },
 
-        // Remove one quantity from cart (restore lesson space)
         removeFromCart(item) {
-          const lesson = this.lessons.find(l => l.subject === item.subject);
-          if (item.quantity > 1) item.quantity--;
-          else this.cart = this.cart.filter(i => i.subject !== item.subject);
-          if (lesson) lesson.spaces++;
+          const lesson = this.lessons.find(l => l._id === item._id);
+          
+          if (item.quantity > 1) {
+            item.quantity--;
+          } else {
+            this.cart = this.cart.filter(i => i._id !== item._id);
+          }
+          
+          if (lesson) lesson.spaces++; // Restore local space
         },
 
-        // Simulate checkout process and reset fields
+        /* POST & PUT: Submit Order */
         checkout() {
-          this.orderMessage = `✅ Thank you, ${this.name}! Your order has been placed successfully.`;
-          this.cart = [];
-          this.name = '';
-          this.phone = '';
-          this.lessons.forEach(l => (l.spaces = 5)); // Reset lesson spaces (for demo)
+          // 1. Prepare Order Data
+          const order = {
+            name: this.name,
+            phone: this.phone,
+            lessonIDs: this.cart.map(item => item._id),
+            numberOfSpaces: this.cart.reduce((acc, item) => acc + item.quantity, 0)
+          };
+
+          // 2. POST to /orders
+          fetch('http://localhost:3000/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(order)
+          })
+          .then(res => res.json())
+          .then(data => {
+            this.orderMessage = "✅ Order submitted! Updating database...";
+            
+            // 3. PUT to /lessons/:id for each item to update spaces
+            // We loop through the cart to update the backend for every lesson bought
+            const updates = this.cart.map(item => {
+              // Find the lesson in our main list to get the accurate remaining spaces
+              const lessonInList = this.lessons.find(l => l._id === item._id);
+              return fetch(`http://localhost:3000/lessons/${item._id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ spaces: lessonInList.spaces })
+              });
+            });
+
+            // Wait for all updates to finish
+            return Promise.all(updates);
+          })
+          .then(() => {
+            this.orderMessage = "✅ Order confirmed and spaces updated!";
+            this.cart = [];
+            this.name = '';
+            this.phone = '';
+          })
+          .catch(err => {
+            console.error("Error submitting order:", err);
+            this.orderMessage = "❌ Error submitting order.";
+          });
         }
       }
     });

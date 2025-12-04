@@ -5,12 +5,13 @@ dotenv.config({ path: path.join(__dirname, '.env') });
 
 const { MongoClient, ServerApiVersion } = require("mongodb");
 const uri = process.env.MONGO_URI;
-const dbName = process.env.DB_NAME || "fullstack";
+const dbName = process.env.DB_NAME || "webstore"; // Default to webstore
+
 if (!uri) {
-  console.error("❌ ERROR: MONGO_URI not found in environment variables");
-  console.error("Checked .env path:", path.join(__dirname, ".env"));
+  console.error("❌ ERROR: MONGO_URI not found in .env");
   process.exit(1);
 }
+
 const client = new MongoClient(uri, {
   serverApi: { version: ServerApiVersion.v1, strict: true, deprecationErrors: true }
 });
@@ -18,25 +19,20 @@ const client = new MongoClient(uri, {
 let db = null;
 
 async function connectToDatabase() {
+  if (db) return db;
   try {
-    if (db) return db;
-
     await client.connect();
-    console.log("✅ Connected to MongoDB");
-
-    db = client.db(dbName); // read DB name from env or fallback
+    console.log("✅ Connected to MongoDB Atlas");
+    db = client.db(dbName);
     return db;
-
   } catch (error) {
-    console.error("❌ MongoDB connection error:", error);
+    console.error("❌ MongoDB Connection Error:", error);
     process.exit(1);
   }
 }
 
 function getDb() {
-  if (!db) {
-    throw new Error("Database not initialised. Call connectToDatabase() first.");
-  }
+  if (!db) throw new Error("Database not initialised.");
   return db;
 }
 
